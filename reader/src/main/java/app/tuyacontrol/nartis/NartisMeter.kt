@@ -1,6 +1,8 @@
 package app.tuyacontrol.nartis
 
 import com.pivotaccess.dlmscosem.apdu.AarqApdu
+import com.pivotaccess.dlmscosem.apdu.DataObject
+import com.pivotaccess.dlmscosem.cosem.CosemClassId
 import com.pivotaccess.dlmscosem.cosem.CosemClient
 import com.pivotaccess.dlmscosem.cosem.CosemClientConfig
 import com.pivotaccess.dlmscosem.cosem.ObisCode
@@ -28,6 +30,8 @@ data class MeterReading(
     val frequency: Double?,
     val serial: String?,
     val withPassword: Boolean,
+    /** Короткая строка о тарифной сетке из календаря счётчика (null — не прочитана). */
+    val tariffSummary: String? = null,
 )
 
 /**
@@ -135,6 +139,31 @@ object NartisMeter {
             val currentC = register("1.0.71.7.0.255")
             val neutral = register("1.0.91.7.0.255")
             val frequency = register("1.0.14.7.0.255")
+            // Тарифное расписание (activity calendar): сезоны, неделя, дни.
+            // Читаем по атрибутам отдельно, чтобы один недоступный не срывал остальные.
+            fun calendarAttr(attr: Int): DataObject? = try {
+                client.get(
+                    ObisCode.of("0.0.13.0.0.255"),
+                    CosemClassId.ACTIVITY_CALENDAR,
+                    attr,
+                )
+            } catch (e: Exception) {
+                log("Календарь, атрибут $attr: ${e.message ?: e.javaClass.simpleName}")
+                null
+            }
+
+            val calendar = runCatching {
+                val parsed = TariffCalendar.parse(
+                    seasons = calendarAttr(3),
+                    week = calendarAttr(4),
+                    day = calendarAttr(5),
+                    passiveDay = calendarAttr(9),
+                )
+                parsed.details().lines().forEach { log(it) }
+                log(parsed.summary())
+                parsed
+            }.getOrNull()
+
             // Серийный номер не читаем: счётчик присылает лишний байт 7E в конце
             // кадра, и библиотека рвёт обмен уже после основных показаний.
             val serial: String? = null
@@ -158,6 +187,7 @@ object NartisMeter {
                 frequency = frequency,
                 serial = serial,
                 withPassword = attempt.password != null,
+                tariffSummary = calendar?.takeIf { it.days.isNotEmpty() || it.zones.isNotEmpty() }?.summary(),
             )
         }
     }
