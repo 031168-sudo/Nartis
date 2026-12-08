@@ -11,12 +11,12 @@ class TariffCalendarTest {
         DataObject.ofTime(byteArrayOf(hour.toByte(), minute.toByte(), 0, 0))
 
     private fun interval(hour: Int, minute: Int, zone: Int): DataObject =
-        DataObject.ofStructure(listOf(time(hour, minute), DataObject.ofLongUnsigned(zone.toLong())))
+        DataObject.ofStructure(listOf(time(hour, minute), DataObject.ofLongUnsigned(zone)))
 
     private fun day(id: Int, vararg entries: DataObject): DataObject =
-        DataObject.ofStructure(listOf(DataObject.ofLongUnsigned(id.toLong()), DataObject.ofArray(entries.toList())))
+        DataObject.ofStructure(listOf(DataObject.ofLongUnsigned(id), DataObject.ofArray(entries.toList())))
 
-    private fun weekDay(id: Int): DataObject = DataObject.ofLongUnsigned(id.toLong())
+    private fun weekDay(id: Int): DataObject = DataObject.ofLongUnsigned(id)
 
     private fun weekProfile(): DataObject = DataObject.ofArray(
         listOf(
