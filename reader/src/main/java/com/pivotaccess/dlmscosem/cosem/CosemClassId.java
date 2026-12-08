@@ -46,6 +46,9 @@ public enum CosemClassId {
     /** Class 11 — Special Days Table. Defines special tariff days. */
     SPECIAL_DAYS_TABLE  (11),
 
+    /** Class 20 — Activity Calendar. Тарифное расписание: сезоны, недели, дни. */
+    ACTIVITY_CALENDAR   (20),
+
     // -------------------------------------------------------------------------
     // Association / communication
     // -------------------------------------------------------------------------

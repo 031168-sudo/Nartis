@@ -38,6 +38,9 @@ object MessageFormat {
         if (reading.t1Kwh != null || reading.t2Kwh != null || reading.t3Kwh != null) {
             lines += "Т1 ${number(reading.t1Kwh)} · Т2 ${number(reading.t2Kwh)} · Т3 ${number(reading.t3Kwh)}"
         }
+        if (!reading.tariffSummary.isNullOrBlank()) {
+            lines += reading.tariffSummary
+        }
         val power = reading.powerW
         if (power != null) {
             lines += "Сейчас: ${number(power / 1000.0)} кВт"
