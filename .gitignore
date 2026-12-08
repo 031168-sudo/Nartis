@@ -1,0 +1,22 @@
+.gradle/
+build/
+/local.properties
+.idea/
+*.iml
+.DS_Store
+/captures
+.kotlin/
+*.apk
+build.log
+
+# ключи и секреты — только в Secrets, не в репозиторий
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.cer
+*.pem
+*.key
+google-services.json
+.env*
+*.secret
