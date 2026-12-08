@@ -28,6 +28,7 @@ android {
         if (!path.isNullOrBlank()) {
             create("nartis") {
                 storeFile = file(path)
+                storeType = "PKCS12"
                 storePassword = System.getenv("KEYSTORE_PASSWORD").orEmpty()
                 keyAlias = System.getenv("KEY_ALIAS").orEmpty()
                 keyPassword = System.getenv("KEY_PASSWORD").orEmpty()
