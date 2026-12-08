@@ -30,7 +30,10 @@ Android-приложение для выделенного Samsung J1 на Andro
   `com.pivotaccess.dlmscosem` — DLMS-библиотека (MIT). При правках BLE/DLMS
   синхронизировать с `031168-sudo/tuya`.
 - В копии `NartisBle.connect` есть параметр `bondIfNeeded` и ветка
-  `connectGatt` без `TRANSPORT_LE` для Android 5.1.
+  `connectGatt` без `TRANSPORT_LE` для Android 5.1. На API <23 сопряжение
+  выполняется до GATT, `discoverServices` — с паузой 300 мс, `requestMtu(247)`
+  — только после `onServicesDiscovered`. Иначе стек J1 рвёт связь
+  (статусы 22/133).
 - DLMS-библиотека использует Java 17 (`switch`-выражения, pattern matching) и
   `java.time`; D8 опускает байткод до API 21, включён core library desugaring.
 - `ReaderService`: foreground-уведомление, Wi-Fi lock, partial wake lock
