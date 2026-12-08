@@ -13,6 +13,8 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
@@ -43,6 +45,7 @@ class NartisBle(private val context: Context, private val log: (String) -> Unit)
     }
 
     private val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+    private val handler = Handler(Looper.getMainLooper())
 
     private var scanner: android.bluetooth.le.BluetoothLeScanner? = null
     private var scanCallback: ScanCallback? = null
@@ -119,6 +122,24 @@ class NartisBle(private val context: Context, private val log: (String) -> Unit)
         val device = adapter.getRemoteDevice(address)
         log("Подключаюсь к ${device.name ?: address}…")
 
+        // Сопряжение — до GATT: на Android 5.1 счётчик не отдаёт службы
+        // неспаренному клиенту, а система показывает запрос PIN.
+        if (device.bondState != BluetoothDevice.BOND_BONDED) {
+            if (!bondIfNeeded) {
+                log("Счётчик не сопряжён — пробую без сопряжения")
+            } else {
+                log("Сопряжение: телефон спросит PIN — введите $pin")
+                runCatching { device.createBond() }
+                val bonded = runCatching {
+                    withTimeout(30_000) {
+                        while (device.bondState != BluetoothDevice.BOND_BONDED) delay(250)
+                    }
+                    true
+                }.getOrDefault(false)
+                if (!bonded) log("Сопряжение не завершено — пробую без него")
+            }
+        }
+
         val services = CompletableDeferred<Unit>()
         servicesReady = services
         val mtuSet = CompletableDeferred<Unit>()
@@ -136,21 +157,6 @@ class NartisBle(private val context: Context, private val log: (String) -> Unit)
         runCatching { withTimeout(3_000) { mtuSet.await() } }
 
         val g = gatt ?: throw IOException("нет соединения")
-        if (device.bondState != BluetoothDevice.BOND_BONDED) {
-            if (!bondIfNeeded) {
-                log("Счётчик не сопряжён — пробую без сопряжения")
-            } else {
-                log("Сопряжение: телефон спросит PIN — введите $pin")
-                runCatching { device.createBond() }
-                val bonded = runCatching {
-                    withTimeout(30_000) {
-                        while (device.bondState != BluetoothDevice.BOND_BONDED) delay(250)
-                    }
-                    true
-                }.getOrDefault(false)
-                if (!bonded) log("Сопряжение не завершено — пробую без него")
-            }
-        }
 
         val nus = g.getService(NUS_SERVICE) ?: g.getService(NUS_SERVICE_STD)
         val rxChar = nus?.getCharacteristic(NUS_RX) ?: nus?.getCharacteristic(NUS_RX_STD)
@@ -248,8 +254,16 @@ class NartisBle(private val context: Context, private val log: (String) -> Unit)
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
                     log("Bluetooth подключён, ищу службы…")
-                    g.requestMtu(247)
-                    g.discoverServices()
+                    if (Build.VERSION.SDK_INT >= 23) {
+                        g.requestMtu(247)
+                        g.discoverServices()
+                    } else {
+                        // Android 5.1: requestMtu и discoverServices одновременно
+                        // роняют соединение (статус 22). Сначала службы, с паузой.
+                        handler.postDelayed({
+                            if (gatt === g) runCatching { g.discoverServices() }
+                        }, 300)
+                    }
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     log("Bluetooth отключён (статус $status)")
@@ -261,14 +275,18 @@ class NartisBle(private val context: Context, private val log: (String) -> Unit)
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
             if (status == BluetoothGatt.GATT_SUCCESS) this@NartisBle.mtu = mtu
             mtuReady?.complete(Unit)
-            log("Размер пакета Bluetooth: $mtu")
+            log("Размер пакета Bluetooth: $mtu (статус $status)")
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             if (status != BluetoothGatt.GATT_SUCCESS) {
+                log("Службы не получены (статус $status)")
                 servicesReady?.completeExceptionally(IOException("не удалось получить службы"))
                 return
             }
+            log("Службы найдены: " + g.services.joinToString { it.uuid.toString() })
+            // На Android 5.1 MTU запрашиваем только после служб
+            if (Build.VERSION.SDK_INT < 23) g.requestMtu(247)
             servicesReady?.complete(Unit)
         }
 
