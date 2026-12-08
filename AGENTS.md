@@ -17,7 +17,8 @@ Android-приложение для выделенного Samsung J1 на Andro
 - `versionCode` = номер запуска Actions, `versionName` = `0.1.N`.
 - Ключ подписи — в секретах Actions, в репозитории его нет:
   `ANDROID_KEYSTORE_BASE64`, `KEY_ALIAS`, `KEYSTORE_PASSWORD`,
-  `KEY_PASSWORD`. Без них сборка падает с ошибкой.
+  `KEY_PASSWORD`. Alias — `nartisreader`, ключ свой (PKCS12), не от «Мой
+  дом». Без них сборка падает с ошибкой.
 - APK на J1 ставится не через браузер (GitHub на Android 5.1 может не
   открыться из-за Sectigo), а копированием по USB/SD.
 

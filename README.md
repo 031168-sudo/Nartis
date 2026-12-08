@@ -80,20 +80,22 @@ https://github.com/031168-sudo/tuya. Здесь только читалка, к�
 Ключ в репозитории не хранится. В Settings → Secrets and variables → Actions
 нужны четыре секрета:
 
-- `ANDROID_KEYSTORE_BASE64` — base64 файла `debug.keystore`;
-- `KEY_ALIAS` — `androiddebugkey`;
-- `KEYSTORE_PASSWORD` — `android`;
-- `KEY_PASSWORD` — `android`.
+- `ANDROID_KEYSTORE_BASE64` — base64 файла ключа (`nartis.keystore`);
+- `KEY_ALIAS` — `nartisreader`;
+- `KEYSTORE_PASSWORD` — пароль ключа (выдан при настройке, в репозитории не
+  хранится);
+- `KEY_PASSWORD` — тот же пароль (PKCS12).
 
 Получить base64:
 
 ```bash
-base64 -w0 debug.keystore
+base64 -w0 nartis.keystore
 ```
 
 Без `ANDROID_KEYSTORE_BASE64` сборка останавливается с понятной ошибкой.
-Ключ — тот же, что у основного приложения «Мой дом»; пакеты разные, поэтому
-приложения друг другу не мешают, а обновления читалки ставятся поверх.
+Ключ — только читалки; «Мой дом» его не использует. Если на J1 уже стоит
+тестовый APK из старого PR tuya, его нужно удалить: он подписан другим ключом,
+и новый релиз поверх него не встанет.
 
 ## Важное
 
