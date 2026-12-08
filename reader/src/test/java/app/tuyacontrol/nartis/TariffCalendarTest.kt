@@ -80,7 +80,7 @@ class TariffCalendarTest {
     fun scriptReferenceInsteadOfZoneDoesNotCrash() {
         val script = DataObject.ofStructure(
             listOf(
-                DataObject.ofOctetString(byteArrayOf(0, 0, 10, 100, 0, 255)),
+                DataObject.ofOctetString(byteArrayOf(0, 0, 10, 100, 0, 0xFF.toByte())),
                 DataObject.ofLongUnsigned(2),
             ),
         )
